@@ -18,8 +18,13 @@ class PremiumScreen extends ConsumerWidget {
       preferencesProvider.select((value) => value.premiumUnlocked),
     );
     final text = Theme.of(context).textTheme;
-    final price = subscription.product?.price ?? premiumMonthlyFallbackPrice;
-    void close() => context.go(Routes.scan);
+    final selectedPlan = subscription.selectedProductId;
+    final price =
+        subscription.product?.price ?? premiumFallbackPrices[selectedPlan]!;
+    final period = premiumPeriodLabel(selectedPlan);
+    // Dismissal returns to the shell, but protected actions still redirect to
+    // this paywall until the store reports an active entitlement.
+    void close() => context.go('${Routes.scan}?paywallDismissed=1');
 
     return Scaffold(
       backgroundColor: AppColors.onyx,
@@ -67,6 +72,52 @@ class PremiumScreen extends ConsumerWidget {
                 height: 1.45,
               ),
             ),
+            const SizedBox(height: AppSpacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: _PlanOption(
+                    label: 'Weekly',
+                    price:
+                        subscription.products[premiumWeeklyProductId]?.price ??
+                        premiumFallbackPrices[premiumWeeklyProductId]!,
+                    period: '/week',
+                    selected: selectedPlan == premiumWeeklyProductId,
+                    onTap: () => ref
+                        .read(subscriptionProvider.notifier)
+                        .selectProduct(premiumWeeklyProductId),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _PlanOption(
+                    label: 'Monthly',
+                    price:
+                        subscription.products[premiumMonthlyProductId]?.price ??
+                        premiumFallbackPrices[premiumMonthlyProductId]!,
+                    period: '/month',
+                    selected: selectedPlan == premiumMonthlyProductId,
+                    onTap: () => ref
+                        .read(subscriptionProvider.notifier)
+                        .selectProduct(premiumMonthlyProductId),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _PlanOption(
+                    label: 'Yearly',
+                    price:
+                        subscription.products[premiumYearlyProductId]?.price ??
+                        premiumFallbackPrices[premiumYearlyProductId]!,
+                    period: '/year',
+                    selected: selectedPlan == premiumYearlyProductId,
+                    onTap: () => ref
+                        .read(subscriptionProvider.notifier)
+                        .selectProduct(premiumYearlyProductId),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.xxl),
             const _PremiumFeature(
               icon: Icons.qr_code_scanner_rounded,
@@ -102,7 +153,7 @@ class PremiumScreen extends ConsumerWidget {
                     child: Text(
                       premium
                           ? 'Membership unlocked'
-                          : 'Today: free · Day 3: $price/month',
+                          : 'Today: free · Day 3: $price/$period',
                       style: text.bodyMedium?.copyWith(color: Colors.white70),
                     ),
                   ),
@@ -163,7 +214,7 @@ class PremiumScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'After the 3-day trial, your subscription renews automatically at $price per month unless canceled at least 24 hours before renewal.',
+              'After the 3-day trial, your subscription renews automatically at $price per $period unless canceled at least 24 hours before renewal.',
               textAlign: TextAlign.center,
               style: text.labelSmall?.copyWith(
                 color: Colors.white38,
@@ -242,6 +293,67 @@ class _PremiumFeature extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _PlanOption extends StatelessWidget {
+  const _PlanOption({
+    required this.label,
+    required this.price,
+    required this.period,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String price;
+  final String period;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = selected ? AppColors.citron : Colors.white12;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.citron.withValues(alpha: .14)
+              : Colors.white.withValues(alpha: .04),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: border, width: selected ? 1.5 : 1),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              price,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              period,
+              style: const TextStyle(color: Colors.white38, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 void _showLegal(BuildContext context, {required bool privacy}) {

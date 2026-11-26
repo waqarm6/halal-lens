@@ -64,8 +64,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final premium = ref.read(preferencesProvider).premiumUnlocked;
       final atOnboarding = state.matchedLocation == Routes.onboarding;
       final atPremium = state.matchedLocation == Routes.premium;
+      final dismissedPaywall =
+          state.matchedLocation == Routes.scan &&
+          state.uri.queryParameters['paywallDismissed'] == '1';
       if (!done && !atOnboarding) return Routes.onboarding;
-      if (done && !premium && !atPremium) return Routes.premium;
+      if (done && !premium && !atPremium && !dismissedPaywall) {
+        return Routes.premium;
+      }
       return null;
     },
     routes: [

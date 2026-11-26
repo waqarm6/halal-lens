@@ -321,31 +321,55 @@ final additiveProductsProvider = FutureProvider.autoDispose
 // Premium subscription
 // ---------------------------------------------------------------------------
 
+const premiumWeeklyProductId = 'halal_lens_premium_weekly';
 const premiumMonthlyProductId = 'halal_lens_premium_monthly';
-/// Fallback shown before StoreKit returns its localized product price.
+const premiumYearlyProductId = 'halal_lens_premium_yearly';
+
+const premiumProductIds = {
+  premiumWeeklyProductId,
+  premiumMonthlyProductId,
+  premiumYearlyProductId,
+};
+
+/// Fallbacks shown before StoreKit returns localized product prices.
 /// App Store Connect remains the source of truth for the actual charge.
-const premiumMonthlyFallbackPrice = r'$3.00';
+const premiumFallbackPrices = {
+  premiumWeeklyProductId: r'$4.00',
+  premiumMonthlyProductId: r'$19.00',
+  premiumYearlyProductId: r'$30.00',
+};
+
+String premiumPeriodLabel(String productId) => switch (productId) {
+  premiumWeeklyProductId => 'week',
+  premiumYearlyProductId => 'year',
+  _ => 'month',
+};
 
 class SubscriptionState {
   const SubscriptionState({
     this.loading = true,
     this.storeAvailable = false,
     this.purchasePending = false,
-    this.product,
+    this.products = const {},
+    this.selectedProductId = premiumMonthlyProductId,
     this.error,
   });
 
   final bool loading;
   final bool storeAvailable;
   final bool purchasePending;
-  final ProductDetails? product;
+  final Map<String, ProductDetails> products;
+  final String selectedProductId;
   final String? error;
+
+  ProductDetails? get product => products[selectedProductId];
 
   SubscriptionState copyWith({
     bool? loading,
     bool? storeAvailable,
     bool? purchasePending,
-    ProductDetails? product,
+    Map<String, ProductDetails>? products,
+    String? selectedProductId,
     String? error,
     bool clearError = false,
   }) {
@@ -353,10 +377,17 @@ class SubscriptionState {
       loading: loading ?? this.loading,
       storeAvailable: storeAvailable ?? this.storeAvailable,
       purchasePending: purchasePending ?? this.purchasePending,
-      product: product ?? this.product,
+      products: products ?? this.products,
+      selectedProductId: selectedProductId ?? this.selectedProductId,
       error: clearError ? null : (error ?? this.error),
     );
   }
+
+  SubscriptionState selectProduct(String productId) => copyWith(
+    selectedProductId: premiumProductIds.contains(productId)
+        ? productId
+        : selectedProductId,
+  );
 }
 
 class SubscriptionController extends Notifier<SubscriptionState> {
@@ -392,9 +423,7 @@ class SubscriptionController extends Notifier<SubscriptionState> {
         return;
       }
 
-      final response = await _store.queryProductDetails({
-        premiumMonthlyProductId,
-      });
+      final response = await _store.queryProductDetails(premiumProductIds);
       if (response.error != null || response.productDetails.isEmpty) {
         state = const SubscriptionState(
           loading: false,
@@ -404,10 +433,13 @@ class SubscriptionController extends Notifier<SubscriptionState> {
         return;
       }
 
+      final products = {
+        for (final product in response.productDetails) product.id: product,
+      };
       state = SubscriptionState(
         loading: false,
         storeAvailable: true,
-        product: response.productDetails.first,
+        products: products,
       );
     } catch (_) {
       state = const SubscriptionState(
@@ -432,6 +464,10 @@ class SubscriptionController extends Notifier<SubscriptionState> {
     }
   }
 
+  void selectProduct(String productId) {
+    state = state.selectProduct(productId);
+  }
+
   Future<void> restorePurchases() async {
     state = state.copyWith(purchasePending: true, clearError: true);
     await _store.restorePurchases();
@@ -440,7 +476,7 @@ class SubscriptionController extends Notifier<SubscriptionState> {
 
   Future<void> _handlePurchases(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
-      if (purchase.productID != premiumMonthlyProductId) continue;
+      if (!premiumProductIds.contains(purchase.productID)) continue;
 
       if (purchase.status == PurchaseStatus.pending) {
         state = state.copyWith(purchasePending: true, clearError: true);
