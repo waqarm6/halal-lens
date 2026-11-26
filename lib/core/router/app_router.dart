@@ -50,6 +50,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     preferencesProvider.select((p) => p.onboardingComplete),
     (_, _) => refresh.value++,
   );
+  ref.listen(
+    preferencesProvider.select((p) => p.premiumUnlocked),
+    (_, _) => refresh.value++,
+  );
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -57,8 +61,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final done = ref.read(preferencesProvider).onboardingComplete;
+      final premium = ref.read(preferencesProvider).premiumUnlocked;
       final atOnboarding = state.matchedLocation == Routes.onboarding;
+      final atPremium = state.matchedLocation == Routes.premium;
       if (!done && !atOnboarding) return Routes.onboarding;
+      if (done && !premium && !atPremium) return Routes.premium;
       return null;
     },
     routes: [

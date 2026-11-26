@@ -29,6 +29,13 @@ Future<void> _finishOnboarding(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _unlockForTest(WidgetTester tester) async {
+  final context = tester.element(find.byType(HalalLensApp));
+  final container = ProviderScope.containerOf(context);
+  await container.read(preferencesProvider.notifier).setPremiumUnlocked(true);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('first launch shows the welcome screen', (tester) async {
     await _pumpApp(tester);
@@ -37,8 +44,16 @@ void main() {
     expect(find.text('Get started'), findsOneWidget);
   });
 
+  testWidgets('scan access is gated until premium is unlocked', (tester) async {
+    await _pumpApp(tester);
+    await _finishOnboarding(tester);
+
+    expect(find.text('Shop with confidence.'), findsOneWidget);
+  });
+
   testWidgets('completing onboarding opens the scan home', (tester) async {
     await _pumpApp(tester);
+    await _unlockForTest(tester);
 
     await _finishOnboarding(tester);
 
@@ -49,6 +64,7 @@ void main() {
 
   testWidgets('bottom navigation reaches every tab', (tester) async {
     await _pumpApp(tester);
+    await _unlockForTest(tester);
 
     await _finishOnboarding(tester);
 
@@ -74,6 +90,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await _pumpApp(tester);
+    await _unlockForTest(tester);
     expect(find.text('Get started'), findsOneWidget);
 
     await _finishOnboarding(tester);
