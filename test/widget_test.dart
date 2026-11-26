@@ -48,6 +48,9 @@ void main() {
     await _pumpApp(tester);
     await _finishOnboarding(tester);
 
+    expect(find.text('Scan product'), findsOneWidget);
+    await tester.tap(find.text('Scan product'));
+    await tester.pumpAndSettle();
     expect(find.text('Shop with confidence.'), findsOneWidget);
   });
 
