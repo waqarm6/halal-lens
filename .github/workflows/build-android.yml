@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Check out source
@@ -22,6 +22,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -35,6 +39,12 @@ jobs:
 
       - name: Run tests
         run: flutter test --exclude-tags golden
+
+      - name: Tune Gradle for CI
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m/' android/gradle.properties
+          sed -i 's/^org.gradle.parallel=false/org.gradle.parallel=true/' android/gradle.properties
+          sed -i 's/^org.gradle.workers.max=1/org.gradle.workers.max=4/' android/gradle.properties
 
       - name: Build release APK
         run: flutter build apk --release
