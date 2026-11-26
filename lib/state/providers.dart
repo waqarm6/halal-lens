@@ -322,6 +322,9 @@ final additiveProductsProvider = FutureProvider.autoDispose
 // ---------------------------------------------------------------------------
 
 const premiumMonthlyProductId = 'halal_lens_premium_monthly';
+/// Fallback shown before StoreKit returns its localized product price.
+/// App Store Connect remains the source of truth for the actual charge.
+const premiumMonthlyFallbackPrice = r'$3.00';
 
 class SubscriptionState {
   const SubscriptionState({

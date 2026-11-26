@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -17,7 +18,7 @@ class PremiumScreen extends ConsumerWidget {
       preferencesProvider.select((value) => value.premiumUnlocked),
     );
     final text = Theme.of(context).textTheme;
-    final price = subscription.product?.price;
+    final price = subscription.product?.price ?? premiumMonthlyFallbackPrice;
     void close() => context.go(Routes.scan);
 
     return Scaffold(
@@ -101,7 +102,7 @@ class PremiumScreen extends ConsumerWidget {
                     child: Text(
                       premium
                           ? 'Membership unlocked'
-                          : 'Today: free · Day 3: ${price ?? 'monthly price shown by the store'}',
+                          : 'Today: free · Day 3: $price/month',
                       style: text.bodyMedium?.copyWith(color: Colors.white70),
                     ),
                   ),
@@ -146,15 +147,23 @@ class PremiumScreen extends ConsumerWidget {
               child: const Text('Restore purchases'),
             ),
             TextButton(
+              onPressed: subscription.purchasePending
+                  ? null
+                  : () => launchUrl(
+                      Uri.parse('https://apps.apple.com/account/subscriptions'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              child: const Text('Manage subscription'),
+            ),
+            TextButton(
               onPressed: close,
               style: TextButton.styleFrom(foregroundColor: Colors.white54),
               child: const Text('Maybe later'),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              price == null
-                  ? 'The store confirms the final price before purchase.'
-                  : 'After the 3-day trial, your subscription renews automatically at $price per month unless canceled at least 24 hours before renewal.',
+              'After the 3-day trial, your subscription renews automatically at $price per month unless canceled at least 24 hours before renewal.',
               textAlign: TextAlign.center,
               style: text.labelSmall?.copyWith(
                 color: Colors.white38,
