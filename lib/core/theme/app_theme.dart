@@ -184,6 +184,7 @@ abstract final class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         iconColor: c.inkSoft,
+        selectedColor: c.ink,
         titleTextStyle: textTheme.bodyLarge?.copyWith(
           fontWeight: FontWeight.w600,
           color: c.ink,
