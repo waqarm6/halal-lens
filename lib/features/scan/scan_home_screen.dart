@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,70 +23,102 @@ class ScanHomeScreen extends ConsumerWidget {
     final history = ref.watch(historyProvider);
     final products = history.map((entry) => entry.product).take(6).toList();
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          children: [
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'What’s\ninside?',
-              style: text.displaySmall?.copyWith(
-                fontSize: 44,
-                height: .96,
-                letterSpacing: -1.8,
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmExit(context);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+            children: [
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'What’s\ninside?',
+                style: text.displaySmall?.copyWith(
+                  fontSize: 44,
+                  height: .96,
+                  letterSpacing: -1.8,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Scan a product to understand its halal status in simple terms.',
-              style: text.bodyLarge?.copyWith(
-                color: colors.inkSoft,
-                height: 1.45,
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Scan a product to understand its halal status in simple terms.',
+                style: text.bodyLarge?.copyWith(
+                  color: colors.inkSoft,
+                  height: 1.45,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _ScanBarcodeCard(onTap: () => context.push(Routes.scanner)),
-            const SizedBox(height: AppSpacing.lg),
-            _SearchField(onTap: () => context.push(Routes.search)),
-            const SizedBox(height: AppSpacing.xl),
-            if (history.isNotEmpty) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('Recent scans', style: text.titleMedium),
-                  ),
-                  TextButton(
-                    onPressed: () => context.go(Routes.history),
-                    child: const Text('See all  ›'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                height: 194,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: products.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(width: AppSpacing.md),
-                  itemBuilder: (context, index) => _RecentProductCard(
-                    product: products[index],
-                    onTap: () => context.push(
-                      Routes.productFor(products[index].barcode),
+              const SizedBox(height: AppSpacing.lg),
+              _ScanBarcodeCard(onTap: () => context.push(Routes.scanner)),
+              const SizedBox(height: AppSpacing.lg),
+              _SearchField(onTap: () => context.push(Routes.search)),
+              const SizedBox(height: AppSpacing.xl),
+              if (history.isNotEmpty) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Recent scans', style: text.titleMedium),
+                    ),
+                    TextButton(
+                      onPressed: () => context.go(Routes.history),
+                      child: const Text('See all  ›'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  height: 194,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: products.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.md),
+                    itemBuilder: (context, index) => _RecentProductCard(
+                      product: products[index],
+                      onTap: () => context.push(
+                        Routes.productFor(products[index].barcode),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ] else
-              _EmptyRecent(onTap: () => context.push(Routes.ingredientCapture)),
-            const SizedBox(height: AppSpacing.xl),
-            const DisclaimerNote(compact: true),
-          ],
+              ] else
+                _EmptyRecent(
+                  onTap: () => context.push(Routes.ingredientCapture),
+                ),
+              const SizedBox(height: AppSpacing.xl),
+              const DisclaimerNote(compact: true),
+            ],
+          ),
         ),
       ),
     );
+  }
+}
+
+Future<void> _confirmExit(BuildContext context) async {
+  final shouldExit = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Exit Halal Lens?'),
+      content: const Text('Are you sure you want to close the app?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Exit'),
+        ),
+      ],
+    ),
+  );
+
+  if (shouldExit == true && context.mounted) {
+    await SystemNavigator.pop();
   }
 }
 
