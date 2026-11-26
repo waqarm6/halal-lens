@@ -8,6 +8,7 @@ import '../../data/models/product.dart';
 import '../../features/explore/additive_detail_screen.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
+import '../../features/premium/premium_screen.dart';
 import '../../features/profile/preferences_screen.dart';
 import '../../features/result/label_result_screen.dart';
 import '../../features/result/result_screen.dart';
@@ -27,6 +28,7 @@ abstract final class Routes {
   static const history = '/history';
   static const favorites = '/favorites';
   static const profile = '/profile';
+  static const premium = '/premium';
   static const scanner = '/scanner';
   static const ingredientCapture = '/ingredient-capture';
   static const analyzing = '/analyzing';
@@ -57,13 +59,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       final done = ref.read(preferencesProvider).onboardingComplete;
       final atOnboarding = state.matchedLocation == Routes.onboarding;
       if (!done && !atOnboarding) return Routes.onboarding;
-      if (done && atOnboarding) return Routes.scan;
       return null;
     },
     routes: [
       GoRoute(
         path: Routes.onboarding,
         builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: Routes.premium,
+        builder: (context, state) => const PremiumScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

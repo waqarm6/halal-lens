@@ -19,6 +19,16 @@ Future<void> _pumpApp(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> _finishOnboarding(WidgetTester tester) async {
+  for (final label in ['Get started', 'Continue', 'See membership']) {
+    await tester.ensureVisible(find.text(label));
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byTooltip('Maybe later'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('first launch shows the welcome screen', (tester) async {
     await _pumpApp(tester);
@@ -30,9 +40,7 @@ void main() {
   testWidgets('completing onboarding opens the scan home', (tester) async {
     await _pumpApp(tester);
 
-    await tester.tap(find.text('Get started'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _finishOnboarding(tester);
 
     expect(find.text('Scan product'), findsOneWidget);
     expect(find.text('What’s\ninside?'), findsOneWidget);
@@ -42,9 +50,7 @@ void main() {
   testWidgets('bottom navigation reaches every tab', (tester) async {
     await _pumpApp(tester);
 
-    await tester.tap(find.text('Get started'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _finishOnboarding(tester);
 
     await tester.tap(find.text('History'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -70,11 +76,7 @@ void main() {
     await _pumpApp(tester);
     expect(find.text('Get started'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Get started'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Get started'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _finishOnboarding(tester);
 
     expect(find.text('Scan product'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);

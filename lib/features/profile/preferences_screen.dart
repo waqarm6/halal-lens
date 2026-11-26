@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/country.dart';
@@ -37,6 +39,33 @@ class PreferencesScreen extends ConsumerWidget {
             style: text.bodyLarge?.copyWith(color: colors.muted),
           ),
           const SizedBox(height: AppSpacing.xxl),
+          _SettingLabel(label: 'MEMBERSHIP'),
+          const SizedBox(height: AppSpacing.sm),
+          _SettingsSurface(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              leading: const _SettingIcon(
+                icon: Icons.workspace_premium_outlined,
+              ),
+              title: const Text('Halal Lens Premium'),
+              subtitle: Text(
+                prefs.premiumUnlocked
+                    ? 'Membership active'
+                    : '3-day free trial',
+              ),
+              trailing: prefs.premiumUnlocked
+                  ? const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.citron,
+                    )
+                  : const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push(Routes.premium),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
           _SettingLabel(label: 'LOCATION'),
           const SizedBox(height: AppSpacing.sm),
           _SettingsSurface(

@@ -13,6 +13,7 @@ class AppPreferences {
     this.themeMode = ThemeMode.system,
     this.notificationsEnabled = false,
     this.onboardingComplete = false,
+    this.premiumUnlocked = false,
   });
 
   final Country country;
@@ -20,6 +21,7 @@ class AppPreferences {
   final ThemeMode themeMode;
   final bool notificationsEnabled;
   final bool onboardingComplete;
+  final bool premiumUnlocked;
 
   AppPreferences copyWith({
     Country? country,
@@ -27,6 +29,7 @@ class AppPreferences {
     ThemeMode? themeMode,
     bool? notificationsEnabled,
     bool? onboardingComplete,
+    bool? premiumUnlocked,
   }) {
     return AppPreferences(
       country: country ?? this.country,
@@ -34,6 +37,7 @@ class AppPreferences {
       themeMode: themeMode ?? this.themeMode,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      premiumUnlocked: premiumUnlocked ?? this.premiumUnlocked,
     );
   }
 
@@ -43,6 +47,7 @@ class AppPreferences {
     'themeMode': themeMode.name,
     'notifications': notificationsEnabled,
     'onboarding': onboardingComplete,
+    'premium': premiumUnlocked,
   };
 
   factory AppPreferences.fromJson(Map<String, dynamic> json) {
@@ -55,6 +60,7 @@ class AppPreferences {
       ),
       notificationsEnabled: json['notifications'] == true,
       onboardingComplete: json['onboarding'] == true,
+      premiumUnlocked: json['premium'] == true,
     );
   }
 }

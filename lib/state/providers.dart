@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../data/api/halal_api_client.dart';
 import '../data/local/local_store.dart';
@@ -50,6 +53,9 @@ class PreferencesController extends Notifier<AppPreferences> {
 
   Future<void> completeOnboarding() =>
       _persist(state.copyWith(onboardingComplete: true));
+
+  Future<void> setPremiumUnlocked(bool value) =>
+      _persist(state.copyWith(premiumUnlocked: value));
 }
 
 final preferencesProvider =
@@ -310,3 +316,154 @@ final additiveProductsProvider = FutureProvider.autoDispose
           .search(query: additive, pageSize: 12);
       return page.products;
     });
+
+// ---------------------------------------------------------------------------
+// Premium subscription
+// ---------------------------------------------------------------------------
+
+const premiumMonthlyProductId = 'halal_lens_premium_monthly';
+
+class SubscriptionState {
+  const SubscriptionState({
+    this.loading = true,
+    this.storeAvailable = false,
+    this.purchasePending = false,
+    this.product,
+    this.error,
+  });
+
+  final bool loading;
+  final bool storeAvailable;
+  final bool purchasePending;
+  final ProductDetails? product;
+  final String? error;
+
+  SubscriptionState copyWith({
+    bool? loading,
+    bool? storeAvailable,
+    bool? purchasePending,
+    ProductDetails? product,
+    String? error,
+    bool clearError = false,
+  }) {
+    return SubscriptionState(
+      loading: loading ?? this.loading,
+      storeAvailable: storeAvailable ?? this.storeAvailable,
+      purchasePending: purchasePending ?? this.purchasePending,
+      product: product ?? this.product,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+class SubscriptionController extends Notifier<SubscriptionState> {
+  late final InAppPurchase _store;
+  StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
+
+  @override
+  SubscriptionState build() {
+    _store = InAppPurchase.instance;
+    _purchaseSubscription = _store.purchaseStream.listen(
+      _handlePurchases,
+      onError: (Object error) {
+        state = state.copyWith(
+          loading: false,
+          purchasePending: false,
+          error: 'The store could not complete that request.',
+        );
+      },
+    );
+    ref.onDispose(() => _purchaseSubscription?.cancel());
+    Future<void>.microtask(_loadProduct);
+    return const SubscriptionState();
+  }
+
+  Future<void> _loadProduct() async {
+    try {
+      final available = await _store.isAvailable();
+      if (!available) {
+        state = const SubscriptionState(
+          loading: false,
+          error: 'Subscriptions are unavailable on this device.',
+        );
+        return;
+      }
+
+      final response = await _store.queryProductDetails({
+        premiumMonthlyProductId,
+      });
+      if (response.error != null || response.productDetails.isEmpty) {
+        state = const SubscriptionState(
+          loading: false,
+          storeAvailable: true,
+          error: 'The premium plan is not configured in the store yet.',
+        );
+        return;
+      }
+
+      state = SubscriptionState(
+        loading: false,
+        storeAvailable: true,
+        product: response.productDetails.first,
+      );
+    } catch (_) {
+      state = const SubscriptionState(
+        loading: false,
+        error: 'Subscriptions are unavailable on this device.',
+      );
+    }
+  }
+
+  Future<void> startTrial() async {
+    final product = state.product;
+    if (product == null || state.purchasePending) return;
+    state = state.copyWith(purchasePending: true, clearError: true);
+    final started = await _store.buyNonConsumable(
+      purchaseParam: PurchaseParam(productDetails: product),
+    );
+    if (!started) {
+      state = state.copyWith(
+        purchasePending: false,
+        error: 'The purchase sheet could not be opened.',
+      );
+    }
+  }
+
+  Future<void> restorePurchases() async {
+    state = state.copyWith(purchasePending: true, clearError: true);
+    await _store.restorePurchases();
+    state = state.copyWith(purchasePending: false);
+  }
+
+  Future<void> _handlePurchases(List<PurchaseDetails> purchases) async {
+    for (final purchase in purchases) {
+      if (purchase.productID != premiumMonthlyProductId) continue;
+
+      if (purchase.status == PurchaseStatus.pending) {
+        state = state.copyWith(purchasePending: true, clearError: true);
+      } else if (purchase.status == PurchaseStatus.error) {
+        state = state.copyWith(
+          purchasePending: false,
+          error: purchase.error?.message ?? 'The purchase was not completed.',
+        );
+      } else if (purchase.status == PurchaseStatus.canceled) {
+        state = state.copyWith(purchasePending: false);
+      } else if (purchase.status == PurchaseStatus.purchased ||
+          purchase.status == PurchaseStatus.restored) {
+        // Before production, send verificationData to a trusted backend and
+        // grant entitlement only after the store receipt is verified there.
+        await ref.read(preferencesProvider.notifier).setPremiumUnlocked(true);
+        state = state.copyWith(purchasePending: false, clearError: true);
+      }
+
+      if (purchase.pendingCompletePurchase) {
+        await _store.completePurchase(purchase);
+      }
+    }
+  }
+}
+
+final subscriptionProvider =
+    NotifierProvider<SubscriptionController, SubscriptionState>(
+      SubscriptionController.new,
+    );
