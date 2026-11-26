@@ -1,0 +1,60 @@
+name: halal_lens
+description: "Halal Lens - an explainable halal product scanner."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  intl: ^0.20.2
+
+  cupertino_icons: ^1.0.8
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.2
+
+  # Networking
+  http: ^1.2.2
+
+  # Camera / barcode
+  mobile_scanner: ^5.2.3
+
+  # On-device OCR
+  google_mlkit_text_recognition: ^0.13.1
+  google_mlkit_commons: ^0.8.1
+  image_picker: ^1.1.2
+
+  # Images
+  cached_network_image: ^3.4.1
+
+  # Local persistence
+  shared_preferences: ^2.3.3
+
+  # Permissions / device
+  permission_handler: ^11.3.1
+
+  # UI helpers
+  flutter_animate: ^4.5.2
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Variable.ttf
