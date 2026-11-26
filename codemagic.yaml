@@ -4,10 +4,9 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m2
 
-    # Create an App Store Connect API-key integration in Codemagic and replace
-    # this value with that integration's reference name.
+    # Existing Codemagic Apple Developer Portal integration.
     integrations:
-      app_store_connect: halallens_appstore
+      app_store_connect: kamiaccount
 
     environment:
       flutter: stable
