@@ -1,4 +1,4 @@
-package com.halallens.halal_lens
+package com.nest.halallens
 
 import io.flutter.embedding.android.FlutterActivity
 
