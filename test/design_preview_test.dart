@@ -34,7 +34,7 @@ void main() {
       find.byType(Scaffold).first,
       matchesGoldenFile('design_previews/welcome.png'),
     );
-  });
+  }, tags: const ['golden']);
 
   testWidgets('scan home design preview', (tester) async {
     await _pumpPreview(tester);
@@ -44,7 +44,7 @@ void main() {
       find.byType(Scaffold).first,
       matchesGoldenFile('design_previews/scan_home.png'),
     );
-  });
+  }, tags: const ['golden']);
 
   testWidgets('result design preview', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -88,5 +88,5 @@ void main() {
       find.byType(Scaffold).first,
       matchesGoldenFile('design_previews/result.png'),
     );
-  });
+  }, tags: const ['golden']);
 }
