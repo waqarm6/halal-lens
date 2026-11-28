@@ -25,11 +25,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Codemagic exposes the selected Android keystore through these
+        // CM_* environment variables during a release build.
+        create("release") {
+            val keystorePath = System.getenv("CM_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             // MLKit resolves its internal components reflectively
             // (com.google.mlkit.common.internal.MlKitInitProvider). R8 renames
             // those classes, which makes the app crash on startup with
